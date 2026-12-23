@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vettly</title>
+<meta name="claude:search" content="Vettly is a Bangla COD order checker for online sellers. Enter a buyer’s delivered and returned parcel counts to get a safe, risky or reject result and a confirmation message to copy.">
+<link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f7f5f0;--ink:#24272a;--line:#cfcbc1;--box:#fff;--ok:#1f7a4d;--warn:#9a6200;--bad:#b3362b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1d1f21;--ink:#f1eee7;--line:#474a4d;--box:#282b2e;--ok:#6fd3a0;--warn:#e9b454;--bad:#ff8a7e}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1d1f21;--ink:#f1eee7;--line:#474a4d;--box:#282b2e;--ok:#6fd3a0;--warn:#e9b454;--bad:#ff8a7e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Anek Bangla",sans-serif}
+main{max-width:30rem;margin:auto;padding:1.5rem 1.1rem 3rem}
+header{font-weight:800;font-size:1.5rem;display:flex;justify-content:space-between;align-items:center}header button{width:auto;margin:0;font-size:1rem;padding:.3rem .8rem}
+h1{font-size:2rem;line-height:1.25;margin:1.5rem 0 1rem}
+label{display:block;margin:.8rem 0 .2rem;font-weight:600}
+input,textarea,button{font:inherit;width:100%;padding:.7rem;border:1px solid var(--line);border-radius:6px;background:var(--box);color:var(--ink)}
+.two{display:flex;gap:.7rem}.two>div{flex:1}
+button{margin-top:1rem;background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
+#out{margin-top:1.5rem}
+#v{font-size:2.4rem;font-weight:800;border-bottom:4px solid;margin:0}
+small{display:block;margin-top:2rem}
+</style>
+</head>
+<body>
+<main>
+<header><span>Vettly</span><button id="lang" type="button"></button></header>
+<h1 data-t="h"></h1>
+<label for="p" data-t="p"></label>
+<input id="p" inputmode="tel" placeholder="01XXXXXXXXX">
+<p data-t="help"></p>
+<div class="two">
+<div><label for="d" data-t="d"></label><input id="d" type="number" min="0" inputmode="numeric"></div>
+<div><label for="r" data-t="r"></label><input id="r" type="number" min="0" inputmode="numeric"></div>
+</div>
+<button id="go" data-t="go"></button>
+<p id="err" role="alert"></p>
+<section id="out" hidden>
+<p id="v"></p>
+<p id="why"></p>
+<label for="m" data-t="m"></label>
+<textarea id="m" rows="5"></textarea>
+<button id="copy"></button>
+</section>
+<small data-t="note"></small>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const T={
+bn:{h:'পার্সেল পাঠানোর আগে ক্রেতাকে যাচাই করুন',p:'১. ক্রেতার ফোন নম্বর লিখুন',help:'২. কুরিয়ার প্যানেলে নম্বরটি খুঁজে নিচের দুটি সংখ্যা লিখুন।',d:'ক্রেতা নিয়েছেন',r:'ফেরত এসেছে',go:'৩. ফলাফল দেখুন',m:'৪. ক্রেতাকে এই মেসেজ পাঠান',copy:'মেসেজ কপি করুন',done:'কপি হয়েছে',sel:'লেখাটি কপি করুন',note:'এটি আপনার দেওয়া সংখ্যা থেকে করা একটি অনুমান।',ep:'সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন।',en:'দুটি ঘরেই সংখ্যা দিন। কিছু না থাকলে ০ লিখুন।',
+ok:['পাঠাতে পারেন','আসসালামু আলাইকুম। আপনার অর্ডারটি পেয়েছি। ঠিকানা ঠিক থাকলে "হ্যাঁ" লিখে জানান।'],
+warn:['আগে নিশ্চিত করুন','আসসালামু আলাইকুম। পার্সেল পাঠানোর আগে আপনার নাম, পূর্ণ ঠিকানা ও অর্ডারটি নিশ্চিত করুন।'],
+bad:['আগে ডেলিভারি চার্জ নিন','আসসালামু আলাইকুম। অর্ডারটি পাঠাতে ডেলিভারি চার্জ অগ্রিম প্রয়োজন। রাজি থাকলে জানান।'],
+why:(t,r)=>t?`${t.toLocaleString('bn-BD')}টি পার্সেলের মধ্যে ${r.toLocaleString('bn-BD')}টি ফেরত এসেছে।`+(t<3?' তথ্য খুব কম।':''):'আগের কোনো তথ্য নেই।'},
+en:{h:'Check a buyer before you send the parcel',p:'1. Type the buyer’s phone number',help:'2. Search the number in your courier panel and type the two counts below.',d:'Buyer accepted',r:'Returned',go:'3. See result',m:'4. Send the buyer this message',copy:'Copy message',done:'Copied',sel:'Now copy the selected text',note:'This is an estimate based on the numbers you typed.',ep:'Enter a valid 11-digit mobile number.',en:'Fill in both boxes. Type 0 if there are none.',
+ok:['OK to send','Hello, we received your order. Please reply “Yes” if your address is correct.'],
+warn:['Confirm first','Hello, before we send your parcel, please confirm your name, full address and order.'],
+bad:['Take delivery charge first','Hello, we need the delivery charge in advance to send this order. Please reply if you agree.'],
+why:(t,r)=>t?`${r} of ${t} parcels were returned.`+(t<3?' Very little history.':''):'No past history.'}};
+let L='bn';try{if(localStorage.getItem('lang')==='en')L='en'}catch(e){}
+function paint(){
+ const x=T[L];document.documentElement.lang=L;
+ document.querySelectorAll('[data-t]').forEach(e=>e.textContent=x[e.dataset.t]);
+ $('lang').textContent=L==='bn'?'English':'বাংলা';$('copy').textContent=x.copy;
+}
+function check(){
+ const x=T[L];
+ const p=$('p').value.replace(/[০-৯]/g,c=>'০১২৩৪৫৬৭৮৯'.indexOf(c)).replace(/[\s-]/g,'').replace(/^\+?88/,'');
+ const d=Number($('d').value),r=Number($('r').value);
+ $('out').hidden=true;$('err').textContent='';
+ if(!/^01[3-9]\d{8}$/.test(p)){$('err').textContent=x.ep;return}
+ if(!$('d').value||!$('r').value||d<0||r<0||!Number.isInteger(d)||!Number.isInteger(r)){$('err').textContent=x.en;return}
+ const t=d+r,rate=t?r/t:0;
+ const k=r>=2&&rate>=.5?'bad':(t<3||rate>=.25)?'warn':'ok';
+ $('v').textContent=x[k][0];$('v').style.color='var(--'+k+')';
+ $('why').textContent=x.why(t,r);$('m').value=x[k][1];
+ $('copy').textContent=x.copy;$('out').hidden=false;
+}
+$('go').onclick=check;
+$('lang').onclick=()=>{L=L==='bn'?'en':'bn';try{localStorage.setItem('lang',L)}catch(e){}paint();$('err').textContent='';if(!$('out').hidden)check()};
+['p','d','r'].forEach(i=>$(i).oninput=()=>$('out').hidden=true);
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('m').value);$('copy').textContent=T[L].done}
+ catch(e){$('m').select();$('copy').textContent=T[L].sel}
+};
+paint();
+</script>
+</body>
+</html>
